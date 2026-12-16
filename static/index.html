@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>湯圓二手設備｜同行供貨與調貨平台</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --ink:#0f172a; --muted:#64748b; --brand:#0f766e; --border:#e2e8f0; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:#0f172a; color:#fff; padding:18px 20px; }
+    header h1 { margin:0; font-size:20px; }
+    header p { margin:6px 0 0; font-size:13px; color:#94a3b8; }
+    .nav-links { margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; font-size:13px; }
+    .nav-links a { color:#5eead4; text-decoration:none; }
+    main { max-width:920px; margin:20px auto 48px; padding:0 16px; display:grid; gap:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    h2 { margin:0 0 14px; font-size:18px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    label { display:block; font-size:13px; font-weight:600; margin-bottom:4px; color:#334155; }
+    input, select, textarea { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; }
+    button.primary { margin-top:14px; width:100%; background:var(--brand); color:#fff; border:none; padding:12px; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; }
+    button.primary:disabled { opacity:.6; cursor:not-allowed; }
+    .preview-grid { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .preview-grid img { width:84px; height:84px; object-fit:cover; border-radius:8px; border:1px solid var(--border); }
+    .ok-box { display:none; margin-top:14px; padding:14px; border-radius:10px; background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; font-size:14px; }
+    .err-box { display:none; margin-top:14px; padding:14px; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; font-size:14px; }
+    .wanted-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+    .wanted-card { border:1px solid var(--border); border-radius:10px; padding:12px; background:#fff; }
+    .wanted-card img { width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:8px; }
+    .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#ccfbf1; color:#115e59; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🤝 湯圓二手餐飲設備｜同行供貨與調貨平台</h1>
+  <p>歡迎北台灣餐飲設備同行上傳現貨設備、預售批發價與聯絡方式；買家確定有需求時我們將直接向您詢價調貨。</p>
+  <div class="nav-links">
+    <a href="/manage">下架／更新已售出設備 →</a>
+    <a href="/admin">管理者後台 →</a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>上傳同行設備資料</h2>
+    <form id="peer-form">
+      <div class="grid">
+        <div><label>同行店名／稱呼 *</label><input name="peer_name" required placeholder="例：阿明餐飲設備" /></div>
+        <div><label>LINE 帳號（ID）*</label><input name="line_id" required placeholder="例：aming_eq88" /></div>
+        <div><label>聯絡電話 *</label><input name="phone" required placeholder="例：0912-345-678" /></div>
+        <div><label>設備名稱 *</label><input name="item_name" required placeholder="例：瑞興四門不鏽鋼冷藏冰箱" /></div>
+        <div>
+          <label>設備分類 *</label>
+          <select name="category">
+            <option value="冷藏冷凍設備">冷藏冷凍設備</option>
+            <option value="烹飪加熱設備">烹飪加熱設備</option>
+            <option value="不鏽鋼調理台與水槽">不鏽鋼調理台與水槽</option>
+            <option value="餐飲機械與電器">餐飲機械與電器</option>
+            <option value="空調與排煙設備">空調與排煙設備</option>
+            <option value="其他生財器具">其他生財器具</option>
+          </select>
+        </div>
+        <div>
+          <label>所在地區 *</label>
+          <select name="region">
+            <option value="新北">新北</option>
+            <option value="台北">台北</option>
+            <option value="宜蘭">宜蘭</option>
+            <option value="桃園">桃園</option>
+            <option value="基隆">基隆</option>
+            <option value="新竹">新竹</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div><label>預售價格（同行調貨價 NT$）*</label><input name="asking_price" type="number" min="0" required placeholder="例：12000" /></div>
+        <div><label>品牌（未知免填）</label><input name="brand" placeholder="未知將標記為待確認" /></div>
+        <div><label>型號（未知免填）</label><input name="model" placeholder="未知將標記為待確認" /></div>
+        <div><label>電壓（未知免填）</label><input name="voltage" placeholder="例：110V / 220V" /></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>上傳設備實拍圖（最多 6 張，手機可直接拍照上傳）</label>
+        <input id="img-input" type="file" accept="image/*" multiple />
+        <div id="preview" class="preview-grid"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>補充說明（尺寸、年份、自取地點等）</label>
+        <textarea name="notes" rows="3" placeholder="例：機況正常冷度夠，自取地點在三重，可協助叫回頭車"></textarea>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label>同行邀請碼（若有設定請填入）</label>
+        <input name="invite_code" placeholder="選填" />
+      </div>
+
+      <button id="submit-btn" class="primary" type="submit">送出設備資料</button>
+    </form>
+
+    <div id="ok-box" class="ok-box"></div>
+    <div id="err-box" class="err-box"></div>
+  </section>
+
+  <section class="card">
+    <h2>📢 目前買家徵求中的設備（歡迎同行直接報價）</h2>
+    <div id="wanted-grid" class="wanted-grid"><p style="color:#64748b;font-size:14px;">載入中...</p></div>
+  </section>
+</main>
+
+<script>
+let compressedFiles = [];
+
+function compressImage(file, maxDim = 1200, quality = 0.82) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
+          else { width = Math.round(width * maxDim / height); height = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          resolve(new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }));
+        }, 'image/jpeg', quality);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('img-input').addEventListener('change', async (ev) => {
+  const prev = document.getElementById('preview');
+  prev.innerHTML = '';
+  compressedFiles = [];
+  const files = Array.from(ev.target.files || []).slice(0, 6);
+  for (const f of files) {
+    const cf = await compressImage(f);
+    compressedFiles.push(cf);
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(cf);
+    prev.appendChild(img);
+  }
+});
+
+document.getElementById('peer-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  const okBox = document.getElementById('ok-box');
+  const errBox = document.getElementById('err-box');
+  okBox.style.display = 'none'; errBox.style.display = 'none';
+  btn.disabled = true; btn.textContent = '上傳送出中...';
+
+  try {
+    const fd = new FormData(ev.target);
+    for (const f of compressedFiles) fd.append('images', f, f.name);
+    const res = await fetch('/api/peers/listings', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || '送出失敗');
+    okBox.style.display = 'block';
+    okBox.innerHTML = `✅ 上傳成功！供貨編號：<strong>${data.id}</strong><br/>下架管理碼：<strong>${data.manage_code}</strong>（請截圖保存，設備售出時可至 <a href="/manage">下架頁面</a> 標記已售出）`;
+    ev.target.reset();
+    document.getElementById('preview').innerHTML = '';
+    compressedFiles = [];
+  } catch (err) {
+    errBox.style.display = 'block';
+    errBox.textContent = '❌ ' + err.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '送出設備資料';
+  }
+});
+
+fetch('/api/peers/wanted').then(r => r.json()).then(data => {
+  const g = document.getElementById('wanted-grid');
+  const items = data.items || [];
+  if (!items.length) {
+    g.innerHTML = '<p style="color:#64748b;font-size:14px;">目前尚無公開徵求中的需求。</p>';
+    return;
+  }
+  g.innerHTML = items.map(w => `
+    <div class="wanted-card">
+      ${w.photo_url ? `<img src="${w.photo_url}" alt="${w.category}" />` : ''}
+      <span class="tag">${w.category}</span>
+      <div style="font-weight:700;margin:6px 0 4px;">徵求地區：${w.region || '北台灣'}</div>
+      <div style="font-size:13px;color:#0f766e;font-weight:600;">買家預算上限：${w.max_budget ? 'NT$ ' + Number(w.max_budget).toLocaleString() : '私訊討論'}</div>
+      ${w.notes ? `<div style="font-size:12px;color:#64748b;margin-top:4px;">${w.notes}</div>` : ''}
+    </div>
+  `).join('');
+}).catch(() => {});
+</script>
+</body>
+</html>

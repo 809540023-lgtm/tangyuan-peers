@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>同行設備下架／狀態更新｜湯圓二手設備</title>
+  <style>
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:#f8fafc; color:#0f172a; }
+    main { max-width:480px; margin:40px auto; padding:20px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; }
+    label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+    input, select { width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; }
+    button { margin-top:16px; width:100%; background:#0f766e; color:#fff; border:none; padding:12px; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; }
+    .msg { margin-top:14px; font-size:14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h2 style="margin-top:0;">同行設備狀態更新／下架</h2>
+  <p style="font-size:13px;color:#64748b;">輸入上傳時取得的「供貨編號」與「管理碼」，即可更新設備狀態。</p>
+  <form id="m-form">
+    <label>供貨編號（例：PEER-1A2B3C4D）</label>
+    <input id="lid" required placeholder="PEER-..." />
+    <label>下架管理碼</label>
+    <input id="code" required placeholder="6 碼管理碼" />
+    <label>新狀態</label>
+    <select id="st">
+      <option value="sold">已售出（下架）</option>
+      <option value="reserved">保留中</option>
+      <option value="available">恢復供貨中</option>
+    </select>
+    <button type="submit">更新狀態</button>
+  </form>
+  <div id="msg" class="msg"></div>
+  <p style="margin-top:18px;font-size:13px;"><a href="/">← 返回上傳設備頁</a></p>
+</main>
+<script>
+document.getElementById('m-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const lid = document.getElementById('lid').value.trim();
+  const fd = new FormData();
+  fd.append('new_status', document.getElementById('st').value);
+  fd.append('manage_code', document.getElementById('code').value.trim());
+  const res = await fetch(`/api/peers/listings/${encodeURIComponent(lid)}/status`, { method: 'POST', body: fd });
+  const data = await res.json();
+  document.getElementById('msg').textContent = res.ok ? `✅ 已將 ${data.id} 更新為 ${data.status}` : `❌ ${data.detail || '更新失敗'}`;
+});
+</script>
+</body>
+</html>

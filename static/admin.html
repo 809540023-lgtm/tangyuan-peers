@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>同行貨源管理後台｜湯圓二手設備</title>
+  <style>
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:#f8fafc; color:#0f172a; }
+    header { background:#0f172a; color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
+    main { max-width:1160px; margin:20px auto; padding:0 16px; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; font-size:14px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:middle; }
+    th { background:#f1f5f9; }
+    .btn { padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-size:12px; }
+    .btn.danger { background:#fee2e2; border-color:#fca5a5; color:#991b1b; }
+  </style>
+</head>
+<body>
+<header>
+  <strong>同行貨源管理後台</strong>
+  <a href="/" style="color:#5eead4;text-decoration:none;font-size:14px;">← 回上傳頁</a>
+</header>
+<main>
+  <table>
+    <thead><tr><th>圖片</th><th>編號</th><th>設備品名</th><th>分類／地區</th><th>同行預售價</th><th>同行聯絡（LINE / 電話）</th><th>狀態</th><th>操作</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+</main>
+<script>
+async function load() {
+  const rows = await (await fetch('/api/peers/listings')).json();
+  document.getElementById('tb').innerHTML = rows.map(r => {
+    const img = (r.image_urls && r.image_urls[0]) ? `<a href="${r.image_urls[0]}" target="_blank"><img src="${r.image_urls[0]}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;" /></a>` : '無圖';
+    return `<tr>
+      <td>${img}</td>
+      <td>${r.id}</td>
+      <td><strong>${r.item_name}</strong><div style="font-size:12px;color:#64748b;">${r.brand} / ${r.model} / ${r.voltage}</div></td>
+      <td>${r.category}<div style="font-size:12px;color:#64748b;">${r.region}</div></td>
+      <td>NT$ ${Number(r.asking_price).toLocaleString()}</td>
+      <td>${r.peer_name}<div style="font-size:12px;color:#0f766e;">LINE: ${r.line_id}</div><div style="font-size:12px;">${r.phone}</div></td>
+      <td>${r.status}</td>
+      <td>
+        <button class="btn" onclick="copyAsk('${r.item_name}', ${r.asking_price}, '${r.line_id}')">複製詢價</button>
+        <button class="btn danger" onclick="delItem('${r.id}')">刪除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function copyAsk(name, price, lineId) {
+  const txt = `老闆您好，看到您在湯圓平台登錄的【${name}】預售 NT$ ${Number(price).toLocaleString()}，我這邊有買家在詢問，請問這台還在嗎？方便確認銘牌與電壓嗎？`;
+  navigator.clipboard.writeText(txt);
+  alert(`已複製詢價話術！請加同行 LINE：${lineId}`);
+}
+async function delItem(id) {
+  if (!confirm(`確定刪除 ${id}？`)) return;
+  await fetch(`/api/peers/listings/${encodeURIComponent(id)}`, { method:'DELETE' });
+  load();
+}
+load();
+</script>
+</body>
+</html>
