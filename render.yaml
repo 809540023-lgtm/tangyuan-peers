@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: tangyuan-peers
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: peers-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: PEERS_DB_PATH
+        value: /app/data/peers.db
+      - key: PEERS_UPLOAD_DIR
+        value: /app/data/uploads
+      - key: RADAR_PORTAL_URL
+        value: https://tangyuan-radar.onrender.com
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: PEER_ADMIN_PASS
+        sync: false
