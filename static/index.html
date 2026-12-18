@@ -13,10 +13,13 @@
     header p { margin:6px 0 0; font-size:13px; color:#94a3b8; }
     .nav-links { margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; font-size:13px; }
     .nav-links a { color:#5eead4; text-decoration:none; }
-    main { max-width:920px; margin:20px auto 48px; padding:0 16px; display:grid; gap:20px; }
+    main { max-width:1100px; margin:20px auto 48px; padding:0 16px; display:grid; gap:20px; }
+    main > section { min-width:0; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
     h2 { margin:0 0 14px; font-size:18px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; }
+    .grid > div { min-width:0; }
+    fieldset { border:0; padding:0; margin:0; min-width:0; }
     label { display:block; font-size:13px; font-weight:600; margin-bottom:4px; color:#334155; }
     input, select, textarea { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; }
     button.primary { margin-top:14px; width:100%; background:var(--brand); color:#fff; border:none; padding:12px; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; }
@@ -25,9 +28,19 @@
     .preview-grid img { width:84px; height:84px; object-fit:cover; border-radius:8px; border:1px solid var(--border); }
     .ok-box { display:none; margin-top:14px; padding:14px; border-radius:10px; background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; font-size:14px; }
     .err-box { display:none; margin-top:14px; padding:14px; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; font-size:14px; }
-    .wanted-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
-    .wanted-card { border:1px solid var(--border); border-radius:10px; padding:12px; background:#fff; }
-    .wanted-card img { width:100%; height:150px; object-fit:cover; border-radius:8px; margin-bottom:8px; }
+    .heading, .selection { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; }
+    .heading h2 { margin:0; }
+    .selection { background:#ecfdf5; border-radius:8px; padding:12px; margin-bottom:16px; overflow-wrap:anywhere; }
+    .selection:not(.linked) { background:#f1f5f9; }
+    .secondary { font:inherit; font-size:14px; padding:7px 12px; background:#fff; color:var(--brand); border:1px solid #99d5ce; border-radius:8px; cursor:pointer; }
+    .wanted-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr)); gap:14px; }
+    .wanted-card { display:flex; flex-direction:column; align-items:stretch; gap:6px; text-align:left; font:inherit; font-size:14px; line-height:1.5; color:#475569; border:1px solid var(--border); border-radius:10px; padding:12px; background:#fff; cursor:pointer; overflow-wrap:anywhere; }
+    .wanted-card:hover, .wanted-card[aria-pressed=true] { border-color:var(--brand); box-shadow:0 0 0 1px var(--brand); }
+    .wanted-card strong { color:var(--ink); font-size:18px; }
+    .wanted-card img, .no-photo { width:100%; height:165px; object-fit:contain; border-radius:8px; background:var(--bg); display:grid; place-items:center; }
+    .action { text-align:center; background:var(--brand); color:white; font-weight:600; border-radius:7px; padding:8px; margin-top:auto; }
+    .hint { font-size:14px; color:#475569; }
+    #offer { scroll-margin-top:16px; }
     .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#ccfbf1; color:#115e59; }
   </style>
 </head>
@@ -43,16 +56,29 @@
 
 <main>
   <section class="card">
+    <div class="heading">
+      <h2>目前買家徵求中的設備</h2>
+      <button type="button" id="reload-wanted" class="secondary">重新整理需求</button>
+    </div>
+    <p class="hint">點選設備後，在下方填寫您的供貨資料。未指定需求時，可以直接<a href="#offer">填寫一般供貨</a>。</p>
+    <div id="wanted-grid" class="wanted-grid" aria-live="polite">載入需求中…</div>
+  </section>
+  <section class="card" id="offer" tabindex="-1">
     <h2>上傳同行設備資料</h2>
-    <form id="peer-form">
+    <form id="peer-form" method="post" action="/api/peers/listings" enctype="multipart/form-data">
+      <fieldset id="offer-fields">
+      <div id="selection" class="selection">
+        <strong id="selected-wanted" aria-live="polite">一般供貨（未指定買家需求）</strong>
+        <button id="clear-wanted" type="button" class="secondary" hidden>取消對應，改為一般供貨</button>
+      </div>
       <div class="grid">
-        <div><label>同行店名／稱呼 *</label><input name="peer_name" required placeholder="例：阿明餐飲設備" /></div>
-        <div><label>LINE 帳號（ID）*</label><input name="line_id" required placeholder="例：aming_eq88" /></div>
-        <div><label>聯絡電話 *</label><input name="phone" required placeholder="例：0912-345-678" /></div>
-        <div><label>設備名稱 *</label><input name="item_name" required placeholder="例：瑞興四門不鏽鋼冷藏冰箱" /></div>
+        <div><label for="peer-name">同行店名／稱呼 *</label><input id="peer-name" name="peer_name" required placeholder="例：阿明餐飲設備" /></div>
+        <div><label for="line-id">LINE 帳號（ID）*</label><input id="line-id" name="line_id" required placeholder="例：aming_eq88" /></div>
+        <div><label for="phone">聯絡電話 *</label><input id="phone" name="phone" type="tel" required placeholder="例：0912-345-678" /></div>
+        <div><label for="item-name">可提供的設備名稱 *</label><input id="item-name" name="item_name" required placeholder="例：瑞興四門不鏽鋼冷藏冰箱" /></div>
         <div>
-          <label>設備分類 *</label>
-          <select name="category">
+          <label for="item-category">設備分類 *</label>
+          <select id="item-category" name="category">
             <option value="冷藏冷凍設備">冷藏冷凍設備</option>
             <option value="烹飪加熱設備">烹飪加熱設備</option>
             <option value="不鏽鋼調理台與水槽">不鏽鋼調理台與水槽</option>
@@ -62,8 +88,8 @@
           </select>
         </div>
         <div>
-          <label>所在地區 *</label>
-          <select name="region">
+          <label for="item-region">所在地區 *</label>
+          <select id="item-region" name="region">
             <option value="新北">新北</option>
             <option value="台北">台北</option>
             <option value="宜蘭">宜蘭</option>
@@ -73,126 +99,261 @@
             <option value="其他">其他</option>
           </select>
         </div>
-        <div><label>預售價格（同行調貨價 NT$）*</label><input name="asking_price" type="number" min="0" required placeholder="例：12000" /></div>
-        <div><label>品牌（未知免填）</label><input name="brand" placeholder="未知將標記為待確認" /></div>
-        <div><label>型號（未知免填）</label><input name="model" placeholder="未知將標記為待確認" /></div>
-        <div><label>電壓（未知免填）</label><input name="voltage" placeholder="例：110V / 220V" /></div>
+        <div><label for="asking-price">預售價格（同行調貨價 NT$）*</label><input id="asking-price" name="asking_price" type="number" min="0" required placeholder="例：12000" /></div>
+        <div><label for="brand">品牌（未知免填）</label><input id="brand" name="brand" placeholder="未知將標記為待確認" /></div>
+        <div><label for="model">型號（未知免填）</label><input id="model" name="model" placeholder="未知將標記為待確認" /></div>
+        <div><label for="voltage">電壓（未知免填）</label><input id="voltage" name="voltage" placeholder="例：110V / 220V" /></div>
       </div>
 
       <div style="margin-top:12px;">
-        <label>上傳設備實拍圖（最多 6 張，手機可直接拍照上傳）</label>
+        <label for="img-input">上傳設備實拍圖（最多 6 張，手機可直接拍照上傳）</label>
         <input id="img-input" type="file" accept="image/*" multiple />
         <div id="preview" class="preview-grid"></div>
+        <button type="button" id="clear-images" class="secondary" hidden>清除供貨相片</button>
       </div>
 
       <div style="margin-top:12px;">
-        <label>補充說明（尺寸、年份、自取地點等）</label>
-        <textarea name="notes" rows="3" placeholder="例：機況正常冷度夠，自取地點在三重，可協助叫回頭車"></textarea>
+        <label for="notes">補充說明（尺寸、年份、自取地點等）</label>
+        <textarea id="notes" name="notes" rows="3" placeholder="例：機況正常冷度夠，自取地點在三重，可協助叫回頭車"></textarea>
       </div>
 
       <div style="margin-top:10px;">
-        <label>同行邀請碼（若有設定請填入）</label>
-        <input name="invite_code" placeholder="選填" />
+        <label for="invite-code">同行邀請碼（若有設定請填入）</label>
+        <input id="invite-code" name="invite_code" placeholder="選填" />
       </div>
 
       <button id="submit-btn" class="primary" type="submit">送出設備資料</button>
+      </fieldset>
     </form>
 
-    <div id="ok-box" class="ok-box"></div>
-    <div id="err-box" class="err-box"></div>
-  </section>
-
-  <section class="card">
-    <h2>📢 目前買家徵求中的設備（歡迎同行直接報價）</h2>
-    <div id="wanted-grid" class="wanted-grid"><p style="color:#64748b;font-size:14px;">載入中...</p></div>
+    <div id="ok-box" class="ok-box" role="status"></div>
+    <div id="err-box" class="err-box" role="alert"></div>
   </section>
 </main>
 
 <script>
-let compressedFiles = [];
+const form = document.getElementById('peer-form');
+const fields = document.getElementById('offer-fields');
+const submit = document.getElementById('submit-btn');
+const okBox = document.getElementById('ok-box');
+const errBox = document.getElementById('err-box');
+const grid = document.getElementById('wanted-grid');
+const reload = document.getElementById('reload-wanted');
+const clearWanted = document.getElementById('clear-wanted');
+const itemName = form.elements.item_name;
+const category = form.elements.category;
+let selected = null;
+let lastAutoName = '';
+let customCategory = false;
+category.addEventListener('change', () => { customCategory = true; });
 
-function compressImage(file, maxDim = 1200, quality = 0.82) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
-          else { width = Math.round(width * maxDim / height); height = maxDim; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width; canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        canvas.toBlob((blob) => {
-          resolve(new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }));
-        }, 'image/jpeg', quality);
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
+function showError(message) {
+  errBox.textContent = message;
+  errBox.style.display = 'block';
 }
 
-document.getElementById('img-input').addEventListener('change', async (ev) => {
-  const prev = document.getElementById('preview');
-  prev.innerHTML = '';
-  compressedFiles = [];
-  const files = Array.from(ev.target.files || []).slice(0, 6);
-  for (const f of files) {
-    const cf = await compressImage(f);
-    compressedFiles.push(cf);
-    const img = document.createElement('img');
-    img.src = URL.createObjectURL(cf);
-    prev.appendChild(img);
+function markSelection() {
+  for (const card of grid.querySelectorAll('.wanted-card')) {
+    const chosen = card.dataset.id === String(selected?.id);
+    card.setAttribute('aria-pressed', String(chosen));
+    card.querySelector('.action').textContent = chosen ? '已選取，填寫供貨' : '我有此設備 →';
   }
-});
+}
 
-document.getElementById('peer-form').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const btn = document.getElementById('submit-btn');
-  const okBox = document.getElementById('ok-box');
-  const errBox = document.getElementById('err-box');
-  okBox.style.display = 'none'; errBox.style.display = 'none';
-  btn.disabled = true; btn.textContent = '上傳送出中...';
+function selectWanted(wanted) {
+  if (fields.disabled) return;
+  if (wanted) {
+    if (!itemName.value.trim() || itemName.value === lastAutoName) {
+      itemName.value = wanted.equipment_name;
+      lastAutoName = itemName.value;
+    }
+    if (!customCategory && wanted.category) {
+      if (!Array.from(category.options).some(opt => opt.value === wanted.category)) {
+        category.add(new Option(wanted.category, wanted.category));
+      }
+      category.value = wanted.category;
+    }
+  }
+  selected = wanted;
+  clearWanted.hidden = !wanted;
+  document.getElementById('selection').classList.toggle('linked', !!wanted);
+  document.getElementById('selected-wanted').textContent = wanted
+    ? `對應需求 #${wanted.id} · ${wanted.equipment_name}（${wanted.category || '未分類'}）`
+    : '一般供貨（未指定買家需求）';
+  submit.textContent = wanted ? `送出供貨給需求 #${wanted.id}` : '送出設備資料';
+  markSelection();
+  if (wanted) {
+    const offer = document.getElementById('offer');
+    offer.focus({preventScroll:true});
+    offer.scrollIntoView({behavior:'smooth'});
+  }
+}
+clearWanted.addEventListener('click', () => selectWanted(null));
 
+function labelNode(tag, text, cls = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = cls;
+  return node;
+}
+
+function wantedCard(w) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'wanted-card';
+  card.dataset.id = w.id;
+  const name = w.equipment_name || w.category || '設備名稱待確認';
+  if (w.photo_url) {
+    const image = document.createElement('img');
+    image.alt = name + '參考圖';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.onerror = () => image.replaceWith(labelNode('span', '參考圖無法載入', 'no-photo'));
+    image.src = w.photo_url;
+    card.append(image);
+  } else {
+    card.append(labelNode('span', '暫無參考圖', 'no-photo'));
+  }
+  card.append(labelNode('strong', name),
+    labelNode('span', `#${w.id} · ${w.category || '未分類'}`, 'tag'),
+    labelNode('span', '地區 · ' + (w.region || '北台灣')),
+    labelNode('span', '預算上限 · ' + (w.max_budget == null ? '私訊討論' : 'NT$ ' + Number(w.max_budget).toLocaleString())));
+  if (w.notes) card.append(labelNode('span', w.notes));
+  card.append(labelNode('span', '我有此設備 →', 'action'));
+  card.addEventListener('click', () => selectWanted({...w, equipment_name:name}));
+  return card;
+}
+
+async function loadWanted() {
+  reload.disabled = true;
+  grid.textContent = '載入需求中…';
   try {
-    const fd = new FormData(ev.target);
-    for (const f of compressedFiles) fd.append('images', f, f.name);
-    const res = await fetch('/api/peers/listings', { method: 'POST', body: fd });
+    const res = await fetch('/api/peers/wanted', {cache:'no-store'});
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || '送出失敗');
-    okBox.style.display = 'block';
-    okBox.innerHTML = `✅ 上傳成功！供貨編號：<strong>${data.id}</strong><br/>下架管理碼：<strong>${data.manage_code}</strong>（請截圖保存，設備售出時可至 <a href="/manage">下架頁面</a> 標記已售出）`;
-    ev.target.reset();
-    document.getElementById('preview').innerHTML = '';
-    compressedFiles = [];
-  } catch (err) {
-    errBox.style.display = 'block';
-    errBox.textContent = '❌ ' + err.message;
+    if (!res.ok || !Array.isArray(data.items) || data.items.some(w => !Number.isSafeInteger(w.id) || w.id <= 0)) {
+      throw new Error();
+    }
+    grid.replaceChildren(...data.items.map(wantedCard));
+    if (!data.items.length) grid.textContent = '目前尚無公開徵求中的設備。';
+    markSelection();
+  } catch {
+    grid.textContent = '無法讀取買家需求，請按「重新整理需求」再試。';
   } finally {
-    btn.disabled = false; btn.textContent = '送出設備資料';
+    reload.disabled = false;
   }
-});
+}
+reload.addEventListener('click', loadWanted);
+loadWanted();
 
-fetch('/api/peers/wanted').then(r => r.json()).then(data => {
-  const g = document.getElementById('wanted-grid');
-  const items = data.items || [];
-  if (!items.length) {
-    g.innerHTML = '<p style="color:#64748b;font-size:14px;">目前尚無公開徵求中的需求。</p>';
+const preview = document.getElementById('preview');
+const imageInput = document.getElementById('img-input');
+const clearImages = document.getElementById('clear-images');
+let compressedFiles = [];
+let imageVersion = 0;
+
+async function compressImage(file) {
+  const image = new Image();
+  const src = URL.createObjectURL(file);
+  try {
+    image.src = src;
+    await image.decode();
+    const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    if (!blob) throw new Error();
+    return new File([blob], 'photo.jpg', {type:'image/jpeg'});
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
+
+function clearPreview() {
+  for (const image of preview.querySelectorAll('img')) URL.revokeObjectURL(image.src);
+  preview.replaceChildren();
+  compressedFiles = [];
+}
+
+clearImages.addEventListener('click', () => {
+  imageInput.value = '';
+  imageInput.dispatchEvent(new Event('change'));
+});
+imageInput.addEventListener('change', async ev => {
+  const version = ++imageVersion;
+  clearPreview();
+  errBox.style.display = 'none';
+  const files = Array.from(ev.target.files);
+  clearImages.hidden = !files.length;
+  submit.disabled = true;
+  if (files.length > 6) {
+    showError('最多 6 張相片，請重新選取。');
     return;
   }
-  g.innerHTML = items.map(w => `
-    <div class="wanted-card">
-      ${w.photo_url ? `<img src="${w.photo_url}" alt="${w.category}" />` : ''}
-      <span class="tag">${w.category}</span>
-      <div style="font-weight:700;margin:6px 0 4px;">徵求地區：${w.region || '北台灣'}</div>
-      <div style="font-size:13px;color:#0f766e;font-weight:600;">買家預算上限：${w.max_budget ? 'NT$ ' + Number(w.max_budget).toLocaleString() : '私訊討論'}</div>
-      ${w.notes ? `<div style="font-size:12px;color:#64748b;margin-top:4px;">${w.notes}</div>` : ''}
-    </div>
-  `).join('');
-}).catch(() => {});
+  preview.textContent = files.length ? '正在處理相片…' : '';
+  try {
+    const results = [];
+    for (const f of files) {
+      results.push(await compressImage(f));
+      if (version !== imageVersion) return;
+    }
+    preview.replaceChildren();
+    compressedFiles = results;
+    for (const f of results) {
+      const image = document.createElement('img');
+      image.src = URL.createObjectURL(f);
+      image.alt = '供貨相片預覽';
+      preview.append(image);
+    }
+    submit.disabled = false;
+  } catch {
+    if (version !== imageVersion) return;
+    clearPreview();
+    showError('無法處理相片，請改選可讀取的圖片或清除選擇後再送出。');
+  }
+});
+
+form.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (fields.disabled || submit.disabled) return;
+  okBox.style.display = 'none';
+  errBox.style.display = 'none';
+  const fd = new FormData(form);
+  if (selected) fd.set('wanted_id', String(selected.id));
+  for (const f of compressedFiles) fd.append('images', f, f.name);
+  fields.disabled = true;
+  const caption = submit.textContent;
+  submit.textContent = '上傳送出中…';
+  try {
+    const res = await fetch('/api/peers/listings', {method:'POST', body:fd});
+    const data = await res.json();
+    if (!res.ok) {
+      showError((typeof data.detail === 'string' ? data.detail : '請檢查必填資料和價格。') + ' 已保留填寫內容。');
+      if (res.status === 409) loadWanted();
+      return;
+    }
+    if (!data.saved || !data.id || !data.manage_code || (selected && data.wanted_id !== selected.id)) throw new Error();
+    const target = selected ? `已對應需求 #${selected.id} · ${selected.equipment_name}。` : '';
+    const link = labelNode('a', '管理供貨狀態');
+    link.href = '/manage';
+    okBox.replaceChildren(`上傳成功！${target}供貨編號 ${data.id}，下架管理碼 ${data.manage_code}。請截圖保存。`, link);
+    okBox.style.display = 'block';
+    form.reset();
+    clearPreview();
+    clearImages.hidden = true;
+    lastAutoName = '';
+    customCategory = false;
+    fields.disabled = false;
+    selectWanted(null);
+  } catch {
+    showError('無法確認送出結果，資料及需求選擇已保留。請先向湯圓確認，避免重複送出。');
+  } finally {
+    fields.disabled = false;
+    if (selected) submit.textContent = caption;
+    else submit.textContent = '送出設備資料';
+  }
+});
 </script>
 </body>
 </html>

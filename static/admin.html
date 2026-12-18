@@ -7,8 +7,8 @@
   <style>
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif; background:#f8fafc; color:#0f172a; }
     header { background:#0f172a; color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
-    main { max-width:1160px; margin:20px auto; padding:0 16px; }
-    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; font-size:14px; }
+    main { max-width:1160px; margin:20px auto; padding:0 16px; overflow-x:auto; }
+    table { width:100%; min-width:920px; border-collapse:collapse; background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; font-size:14px; }
     th, td { padding:10px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:middle; }
     th { background:#f1f5f9; }
     .btn { padding:5px 10px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-size:12px; }
@@ -22,29 +22,68 @@
 </header>
 <main>
   <table>
-    <thead><tr><th>圖片</th><th>編號</th><th>設備品名</th><th>分類／地區</th><th>同行預售價</th><th>同行聯絡（LINE / 電話）</th><th>狀態</th><th>操作</th></tr></thead>
+    <thead><tr><th>圖片</th><th>編號</th><th>對應需求</th><th>設備品名</th><th>分類／地區</th><th>同行預售價</th><th>同行聯絡（LINE / 電話）</th><th>狀態</th><th>操作</th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
 </main>
 <script>
 async function load() {
-  const rows = await (await fetch('/api/peers/listings')).json();
-  document.getElementById('tb').innerHTML = rows.map(r => {
-    const img = (r.image_urls && r.image_urls[0]) ? `<a href="${r.image_urls[0]}" target="_blank"><img src="${r.image_urls[0]}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;" /></a>` : '無圖';
-    return `<tr>
-      <td>${img}</td>
-      <td>${r.id}</td>
-      <td><strong>${r.item_name}</strong><div style="font-size:12px;color:#64748b;">${r.brand} / ${r.model} / ${r.voltage}</div></td>
-      <td>${r.category}<div style="font-size:12px;color:#64748b;">${r.region}</div></td>
-      <td>NT$ ${Number(r.asking_price).toLocaleString()}</td>
-      <td>${r.peer_name}<div style="font-size:12px;color:#0f766e;">LINE: ${r.line_id}</div><div style="font-size:12px;">${r.phone}</div></td>
-      <td>${r.status}</td>
-      <td>
-        <button class="btn" onclick="copyAsk('${r.item_name}', ${r.asking_price}, '${r.line_id}')">複製詢價</button>
-        <button class="btn danger" onclick="delItem('${r.id}')">刪除</button>
-      </td>
-    </tr>`;
-  }).join('');
+  const table = document.getElementById('tb');
+  table.replaceChildren();
+  const status = table.insertRow().insertCell();
+  status.colSpan = 9;
+  status.textContent = '載入中…';
+  try {
+    const res = await fetch('/api/peers/listings', {cache:'no-store'});
+    const rows = await res.json();
+    if (!res.ok || !Array.isArray(rows)) throw new Error();
+    if (!rows.length) {
+      status.textContent = '尚無同行供貨。';
+      return;
+    }
+    for (const r of rows) {
+      const row = table.insertRow();
+      const photo = row.insertCell();
+      const src = r.image_urls?.[0];
+      if (typeof src === 'string' && src.startsWith('/uploads/')) {
+        const link = document.createElement('a');
+        link.href = src;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        const image = document.createElement('img');
+        image.width = image.height = 64;
+        image.style.objectFit = 'contain';
+        image.alt = r.item_name;
+        image.onerror = () => link.replaceWith('圖片無法載入');
+        image.src = src;
+        link.append(image);
+        photo.append(link);
+      } else {
+        photo.textContent = '無圖';
+      }
+      const wanted = r.wanted_id == null ? '一般供貨' : `#${r.wanted_id} · ${r.wanted_equipment_name || '品名待確認'}`;
+      for (const text of [r.id, wanted, `${r.item_name}\n${r.brand} / ${r.model} / ${r.voltage}\n${r.notes || ''}`,
+          `${r.category}\n${r.region}`, 'NT$ ' + Number(r.asking_price).toLocaleString(),
+          `${r.peer_name}\nLINE: ${r.line_id}\n${r.phone}`, r.status]) {
+        const cell = row.insertCell();
+        cell.style.whiteSpace = 'pre-line';
+        cell.textContent = text;
+      }
+      const actions = row.insertCell();
+      const copy = document.createElement('button');
+      copy.className = 'btn';
+      copy.textContent = '複製詢價';
+      copy.onclick = () => copyAsk(r.item_name, r.asking_price, r.line_id);
+      const remove = document.createElement('button');
+      remove.className = 'btn danger';
+      remove.textContent = '刪除';
+      remove.onclick = () => delItem(r.id);
+      actions.append(copy, remove);
+    }
+    status.parentElement.remove();
+  } catch {
+    status.textContent = '供貨載入失敗，請確認權限或重新整理。';
+  }
 }
 function copyAsk(name, price, lineId) {
   const txt = `老闆您好，看到您在湯圓平台登錄的【${name}】預售 NT$ ${Number(price).toLocaleString()}，我這邊有買家在詢問，請問這台還在嗎？方便確認銘牌與電壓嗎？`;
