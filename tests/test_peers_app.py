@@ -229,5 +229,36 @@ class PeersAppTests(unittest.TestCase):
             self.assertEqual(len(stored), 1)
 
 
+    def test_admin_missing_password_shows_readable_html_not_blank_json(self) -> None:
+        with patch.dict(os.environ, {"RENDER": "true", "RADAR_WEBHOOK_TOKEN": "tok-only"}, clear=True):
+            res = self.client.get("/admin")
+            self.assertEqual(res.status_code, 503)
+            self.assertIn("text/html", res.headers.get("content-type", ""))
+            self.assertIn("PORTAL_ADMIN_PASS", res.text)
+            self.assertIn("DATABASE_URL", res.text)
+
+    def test_wanted_proxy_retries_once_on_cold_start_timeout(self) -> None:
+        import httpx
+
+        calls = []
+
+        class OkResp:
+            status_code = 200
+            def json(self):
+                return {"items": [{"id": 7, "equipment_name": "測試設備", "category": "冷藏冷凍設備", "region": "新北", "status": "active"}]}
+
+        def fake_get(url, timeout=None):
+            calls.append((url, timeout))
+            if len(calls) == 1:
+                raise httpx.ReadTimeout("cold start")
+            return OkResp()
+
+        with patch("app.main.httpx.get", side_effect=fake_get):
+            res = self.client.get("/api/peers/wanted")
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(len(res.json()["items"]), 1)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(calls[0][1], 25.0)
+
 if __name__ == "__main__":
     unittest.main()

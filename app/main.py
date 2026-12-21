@@ -239,9 +239,33 @@ def peer_manage_page() -> str:
     return (STATIC_DIR / "manage.html").read_text(encoding="utf-8")
 
 
-@app.get("/admin", response_class=HTMLResponse, dependencies=[Depends(verify_admin_or_token)])
-def peer_admin_page() -> str:
-    return (STATIC_DIR / "admin.html").read_text(encoding="utf-8")
+@app.get("/admin", response_class=HTMLResponse)
+def peer_admin_page(
+    credentials: HTTPBasicCredentials | None = Depends(basic_security),
+    x_radar_token: str | None = Header(default=None),
+) -> HTMLResponse:
+    expected_token = os.getenv("RADAR_WEBHOOK_TOKEN", "").strip()
+    if expected_token and x_radar_token and secrets.compare_digest(x_radar_token, expected_token):
+        return HTMLResponse((STATIC_DIR / "admin.html").read_text(encoding="utf-8"))
+
+    expected_pass = os.getenv("PORTAL_ADMIN_PASS", "").strip() or os.getenv("PEER_ADMIN_PASS", "").strip()
+    if not expected_pass:
+        if expected_token or os.getenv("RENDER") == "true":
+            html = """<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>後台尚未完成驗證設定｜湯圓二手設備</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;background:#f8fafc;color:#0f172a;padding:32px;line-height:1.6}
+.card{max-width:560px;margin:40px auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px}
+code{background:#f1f5f9;padding:2px 6px;border-radius:4px}</style></head>
+<body><div class="card"><h2>管理者後台尚未完成驗證設定</h2>
+<p>請至 Render 後台的 <strong>Environment</strong> 設定 <code>PORTAL_ADMIN_PASS</code>（或 <code>PEER_ADMIN_PASS</code>），並確認 <code>DATABASE_URL</code> 已連上 Supabase。</p>
+<p>設定完成並重新部署後，重新整理此頁面即可看到登入視窗。</p>
+<p><a href="/">← 回同行上傳首頁</a></p></div></body></html>"""
+            return HTMLResponse(content=html, status_code=503)
+        return HTMLResponse((STATIC_DIR / "admin.html").read_text(encoding="utf-8"))
+
+    verify_admin_or_token(credentials=credentials, x_radar_token=x_radar_token)
+    return HTMLResponse((STATIC_DIR / "admin.html").read_text(encoding="utf-8"))
 
 
 def get_peer_bucket() -> str:
@@ -472,7 +496,21 @@ def fetch_radar_wanted_requests() -> dict[str, Any]:
     """Use only Radar's active public feed, including when validating an offer."""
     radar_url = os.getenv("RADAR_PORTAL_URL", "https://tangyuan-radar.onrender.com").strip().rstrip("/")
     try:
-        response = httpx.get(f"{radar_url}/api/v6/public-wanted", timeout=8.0)
+        response = None
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            try:
+                response = httpx.get(f"{radar_url}/api/v6/public-wanted", timeout=25.0)
+                if response.status_code >= 500 and attempt == 0:
+                    continue
+                break
+            except httpx.TimeoutException as exc:
+                last_exc = exc
+                if attempt == 0:
+                    continue
+                raise
+        if response is None:
+            raise last_exc or ValueError("unavailable")
         if response.status_code != 200:
             raise ValueError("unavailable")
         data = response.json()
