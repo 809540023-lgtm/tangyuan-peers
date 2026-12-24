@@ -80,7 +80,9 @@ def db_connect() -> Iterator[Any]:
         import psycopg
         from psycopg.rows import dict_row
 
-        raw = psycopg.connect(get_database_url(), row_factory=dict_row, connect_timeout=15)
+        raw = psycopg.connect(
+            get_database_url(), row_factory=dict_row, connect_timeout=15, prepare_threshold=None
+        )
         conn = _PgCompatConn(raw)
         try:
             yield conn

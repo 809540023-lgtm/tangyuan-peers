@@ -61,6 +61,15 @@ def download_object(bucket: str, object_key: str) -> bytes | None:
     )
     if resp.status_code == 404:
         return None
+    if resp.status_code == 400:
+        # Supabase Storage reports a missing object as HTTP 400 with
+        # {"statusCode": "404", "error": "not_found", ...} in the body.
+        try:
+            payload = resp.json()
+        except ValueError:
+            payload = {}
+        if str(payload.get("statusCode")) == "404" or payload.get("error") == "not_found":
+            return None
     if resp.status_code != 200:
         raise RuntimeError(f"Supabase Storage 讀取失敗（HTTP {resp.status_code}）")
     return resp.content
